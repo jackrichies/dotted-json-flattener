@@ -76,6 +76,13 @@ const sorted = names.slice().sort();
 const remap = new Int32Array(names.length);
 for (let j = 0; j < sorted.length; j++) remap[cols[sorted[j]]] = j;
 
+// Rewrite provisional indices to final column positions in place, so
+// both emit paths below read them directly with no remap lookup.
+for (let r = 0; r < rows.length; r++) {
+  const ent = rows[r];
+  for (let i = 0; i < ent.length; i += 2) ent[i] = remap[ent[i]];
+}
+
 const n = names.length;
 let out = sorted.map(field).join(',') + '\n';
 const perRow = rows.length ? stored / 2 / rows.length : 0;
@@ -91,7 +98,7 @@ if (n > 24 && perRow < n * 0.05) {
     }
     const pairs = new Array(m);
     for (let i = 0, j = 0; i < ent.length; i += 2, j++) {
-      pairs[j] = [remap[ent[i]], ent[i + 1]];
+      pairs[j] = [ent[i], ent[i + 1]];
     }
     pairs.sort((a, b) => a[0] - b[0]);
     let line = '';
@@ -109,9 +116,9 @@ if (n > 24 && perRow < n * 0.05) {
   const cells = new Array(n).fill('');
   for (let r = 0; r < rows.length; r++) {
     const ent = rows[r];
-    for (let i = 0; i < ent.length; i += 2) cells[remap[ent[i]]] = ent[i + 1];
+    for (let i = 0; i < ent.length; i += 2) cells[ent[i]] = ent[i + 1];
     out += cells.join(',') + '\n';
-    for (let i = 0; i < ent.length; i += 2) cells[remap[ent[i]]] = '';
+    for (let i = 0; i < ent.length; i += 2) cells[ent[i]] = '';
   }
 }
 
